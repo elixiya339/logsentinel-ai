@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LogSentinel · AI 日志分析与渗透测试报告系统</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">LogSentinel <span style="color:var(--text-3);font-weight:500">/ 日志安全分析平台</span></div>
+        <div class="brand-sub">AI-driven log forensics &amp; penetration test reporting</div>
+      </div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="engine-pill"><span class="dot pulse"></span>本地引擎运行中</div>
+    <button class="btn sm" id="btnDemo">加载示例日志</button>
+    <button class="btn sm" id="btnImport">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>导入日志
+    </button>
+    <button class="btn sm primary" id="btnExport">生成报告</button>
+    <button class="btn sm ghost" id="btnSettings" title="AI 设置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1-2.8-2.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1 2.8-2.8.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.8 2.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1H21v4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+    </button>
+  </header>
+
+  <aside class="sidebar">
+    <div class="nav-label">分析工作台</div>
+    <button class="nav-item active" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>总览工作台</span></button>
+    <button class="nav-item" data-view="sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1" fill="currentColor"/><circle cx="14" cy="12" r="1" fill="currentColor"/><circle cx="10" cy="18" r="1" fill="currentColor"/></svg><span>日志源管理</span><span class="count" id="navSources">0</span></button>
+    <button class="nav-item" data-view="findings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3 2 20h20L14 3"/><path d="M12 9v5m0 3h.01"/></svg><span>检测详情</span><span class="count" id="navFindings">0</span></button>
+    <button class="nav-item" data-view="vulns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 8v5m0 3h.01"/></svg><span>漏洞详情</span><span class="count" id="navVulns">0</span></button>
+    <button class="nav-item" data-view="assessment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10m5 10V4m5 16v-7m5 7V8"/></svg><span>安全状况评估</span></button>
+    <button class="nav-item" data-view="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7m-7 4h7"/></svg><span>完整测试报告</span></button>
+    <div class="side-card">
+      <h4>引擎状态</h4>
+      <p><span>分析模式</span><b id="sideMode">本地规则引擎</b></p>
+      <p><span>检测规则</span><b id="sideRules">0 条</b></p>
+      <p><span>已解析事件</span><b id="sideEvents">0</b></p>
+      <p><span>数据位置</span><b>仅本机浏览器</b></p>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- 总览 -->
+    <section class="view active" id="view-dashboard">
+      <div class="hero">
+        <div class="eyebrow">LOCAL-FIRST SECURITY ANALYTICS</div>
+        <h2>从原始日志到渗透测试报告，一步完成</h2>
+        <p>导入 Web 访问日志、系统日志、WAF/IDS 告警、JSON/CSV 等多种格式，自动归一化、关联攻击链，并依据安全测评报告蓝本生成检测详情、漏洞详情与安全状况评估。</p>
+        <div class="hero-row">
+          <button class="btn primary" id="btnHeroImport">选择日志文件</button>
+          <button class="btn" id="btnHeroDemo">试用示例攻击日志</button>
+          <span style="font-size:12px;color:var(--text-3)">支持 .log .txt .json .jsonl .csv .xml &nbsp;·&nbsp; 文件不会上传到任何服务器</span>
+        </div>
+      </div>
+
+      <div class="grid kpi" style="margin-bottom:16px">
+        <div class="card kpi-card"><div class="label">已导入日志</div><div class="value" id="kpiFiles">0</div><div class="sub">个文件 / 多源融合分析</div><div class="icon tone-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg></div></div>
+        <div class="card kpi-card"><div class="label">归一化事件</div><div class="value" id="kpiLines">0</div><div class="sub">条日志已解析</div><div class="icon tone-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div></div>
+        <div class="card kpi-card"><div class="label">可疑安全事件</div><div class="value" id="kpiEvents">0</div><div class="sub" id="kpiEventsSub">命中检测规则</div><div class="icon tone-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 2 20h20L14 3"/><path d="M12 9v5m0 3h.01"/></svg></div></div>
+        <div class="card kpi-card"><div class="label">综合风险评分</div><div class="value" id="kpiScore">--</div><div class="sub" id="kpiScoreSub">等待日志导入</div><div class="icon tone-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg></div></div>
+      </div>
+
+      <div class="grid two" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-head"><h3>日志导入</h3><span class="hint">拖放文件到此处 · 自动识别格式</span></div>
+          <div class="dropzone" id="dropzone">
+            <div class="scanline"></div>
+            <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+            <strong>拖入日志文件，或点击选择</strong>
+            <span>Web 访问日志 / Syslog / SSH 认证 / WAF / IDS / JSON Lines / CSV / 纯文本</span>
+          </div>
+          <div class="progress-wrap hidden" id="progressWrap">
+            <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="progress-meta"><span id="progressText">正在解析…</span><span id="progressPct">0%</span></div>
+          </div>
+        </div>
+        <div class="card ai-card">
+          <div class="card-head ai-head">
+            <div class="ai-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2M8 16l-2 2"/><circle cx="12" cy="12" r="4"/></svg></div>
+            <h3>AI 安全洞察</h3><span class="hint" style="margin-left:auto" id="aiModeLabel">本地智能分析</span>
+          </div>
+          <div class="ai-body" id="aiInsight">导入日志后，这里会自动生成攻击画像、攻击链还原与处置建议。可接入兼容 OpenAI 的接口获得大模型深度分析。</div>
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+            <button class="btn sm" id="btnAiLocal">本地智能分析</button>
+            <button class="btn sm blue" id="btnAiLLM">调用大模型深度分析</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <div class="card-head"><h3>风险分布</h3><span class="hint">按严重级别</span></div>
+          <div class="chart-box" id="severityChart"></div>
+          <div class="legend" id="severityLegend"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>高频攻击类型</h3><span class="hint">Top 6</span></div>
+          <div id="attackBars" style="padding-top:6px"><div class="empty">暂无数据</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h3>最近命中的可疑事件</h3><span class="hint">点击「检测详情」查看完整结果</span></div>
+        <div class="table-wrap" id="recentWrap"><div class="empty">暂无检测记录</div></div>
+      </div>
+    </section>
+
+    <!-- 日志源 -->
+    <section class="view" id="view-sources">
+      <div class="page-head"><div><div class="eyebrow">DATA SOURCES</div><h1>日志源管理</h1><p>支持多文件混合导入，可逐个修正识别出的日志类型后重新分析。</p></div><button class="btn primary" id="btnSourceImport">添加日志文件</button></div>
+      <div class="card">
+        <div class="card-head"><h3>已导入文件</h3><span class="hint" id="sourceSummary">0 个文件</span></div>
+        <div class="table-wrap" id="sourceWrap"><div class="empty">尚未导入日志。点击右上角「添加日志文件」开始。</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><h3>支持格式说明</h3></div>
+        <div class="grid three">
+          <div><div class="field-label">Web 访问日志</div><div class="field-value">Nginx / Apache common、combined、JSON 访问日志，自动提取 IP、时间、方法、URI、状态码、User-Agent。</div></div>
+          <div><div class="field-label">系统与认证日志</div><div class="field-value">Syslog、SSH / sudo / FTP 认证日志，识别爆破、无效用户、提权尝试。</div></div>
+          <div><div class="field-label">安全设备日志</div><div class="field-value">WAF / IDS / Suricata / 防火墙日志，支持 JSON 与 key=value 形式，提取规则名与攻击载荷。</div></div>
+          <div><div class="field-label">结构化数据</div><div class="field-value">JSON Lines、CSV、数组型 JSON；按字段名智能匹配时间、来源、URL、载荷等字段。</div></div>
+          <div><div class="field-label">纯文本日志</div><div class="field-value">无法识别结构时按整行文本保留，仍可进行攻击特征与关键词检测。</div></div>
+          <div><div class="field-label">其他</div><div class="field-value">XML / 应用日志 / 自定义格式，可手动指定类型后重新解析。</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 检测详情 -->
+    <section class="view" id="view-findings">
+      <div class="page-head"><div><div class="eyebrow">DETECTION MATRIX</div><h1>检测详情</h1><p>依据蓝本报告检测点生成的结果矩阵，检测结果分为存在、疑似、不存在、不适用。</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="btnFindingJson">导出检测结果 JSON</button></div></div>
+      <div class="card">
+        <div class="toolbar">
+          <input class="input search" id="findingSearch" placeholder="搜索漏洞类型 / 检测点 / 问题详情">
+          <select class="select" id="findingFilter"><option value="all">全部结果</option><option value="present">存在</option><option value="suspect">疑似</option><option value="absent">不存在</option><option value="na">不适用</option></select>
+          <select class="select" id="findingCategory"><option value="all">全部漏洞类型</option></select>
+          <span class="hint" id="findingCount" style="margin-left:auto;color:var(--text-3);font-size:12px"></span>
+        </div>
+        <div class="table-wrap" id="findingWrap" style="max-height:calc(100vh - 250px)"><div class="empty">请先导入日志并运行分析</div></div>
+      </div>
+    </section>
+
+    <!-- 漏洞详情 -->
+    <section class="view" id="view-vulns">
+      <div class="page-head"><div><div class="eyebrow">VULNERABILITY DETAILS</div><h1>漏洞详情</h1><p>基于日志证据聚合生成的漏洞条目，含风险等级、证据、影响与修复建议。</p></div><button class="btn sm" id="btnVulnJson">导出漏洞清单 JSON</button></div>
+      <div id="vulnSummary" class="grid kpi" style="margin-bottom:16px"></div>
+      <div class="vuln-list" id="vulnList"><div class="card empty">暂无漏洞证据。导入日志后自动生成。</div></div>
+    </section>
+
+    <!-- 安全状况评估 -->
+    <section class="view" id="view-assessment">
+      <div class="page-head"><div><div class="eyebrow">SECURITY ASSESSMENT</div><h1>安全状况评估</h1><p>对应蓝本报告第 4 章，可编辑基础信息后同步到完整报告。</p></div><button class="btn primary" id="btnBuildReport">生成完整报告</button></div>
+      <div class="grid two">
+        <div class="card">
+          <div class="card-head"><h3>报告基础信息</h3><span class="hint">自动带入报告封面与第 2 章</span></div>
+          <div class="form-row"><label>系统名称</label><input class="input" id="cfgSystem" value="待评估业务系统"></div>
+          <div class="form-row"><label>系统类型</label><input class="input" id="cfgSystemType" value="Web 应用 / API 服务"></div>
+          <div class="form-row"><label>测试范围（IP / 域名 / 端口）</label><input class="input" id="cfgScope" value="由日志来源自动归纳"></div>
+          <div class="form-row"><label>测试人员</label><input class="input" id="cfgTester" value="LogSentinel AI 分析引擎"></div>
+          <div class="form-row"><label>测试周期</label><input class="input" id="cfgPeriod" value=""></div>
+          <div class="form-row"><label>参考标准</label><input class="input" id="cfgStandard" value="OWASP Top 10 2021 / GB/T 22239-2019"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>评估结论摘要</h3><span class="hint">自动生成</span></div>
+          <div id="assessmentBody" class="ai-body" style="margin-top:0">导入日志后自动生成安全状况评估结论。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 完整报告 -->
+    <section class="view" id="view-report">
+      <div class="page-head"><div><div class="eyebrow">FINAL DELIVERABLE</div><h1>渗透测试报告</h1><p>严格参照蓝本结构：概述 → 范围与环境 → 检测详情 → 漏洞详情 → 安全状况评估。</p></div>
+        <div class="report-actions" style="display:flex;gap:8px">
+          <button class="btn sm" id="btnWord">导出 Word</button>
+          <button class="btn sm" id="btnPrint">打印 / 另存 PDF</button>
+          <button class="btn sm primary" id="btnRebuild">重新生成报告</button>
+        </div>
+      </div>
+      <div class="report-paper" id="reportPaper"><div class="empty">请先导入日志，系统会自动生成完整报告。</div></div>
+    </section>
+
+  </main>
+</div>
+
+<input type="file" id="inputFiles" multiple accept=".log,.txt,.json,.jsonl,.ndjson,.csv,.tsv,.xml,.out,.conf" class="hidden">
+<div class="modal-mask" id="settingsMask">
+  <div class="modal">
+    <h3>大模型深度分析设置</h3>
+    <p>可选配置。留空则使用内置本地智能分析。配置仅保存在当前页面内存中，不会写入磁盘或上传。</p>
+    <div class="form-row"><label>OpenAI 兼容接口地址</label><input class="input" id="llmUrl" placeholder="https://api.example.com/v1/chat/completions"></div>
+    <div class="form-row"><label>API Key</label><input class="input" id="llmKey" type="password" placeholder="sk-..."></div>
+    <div class="form-row"><label>模型名称</label><input class="input" id="llmModel" placeholder="gpt-4o-mini"></div>
+    <div class="modal-actions"><button class="btn" id="btnCloseSettings">取消</button><button class="btn primary" id="btnSaveSettings">保存</button></div>
+  </div>
+</div>
+<div class="toast-host" id="toastHost"></div>
+<script src="app.js"></script>
+</body>
+</html>
